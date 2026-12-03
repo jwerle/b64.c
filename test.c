@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <assert.h>
+#include <locale.h>
 #include <ok/ok.h>
 
 #include "b64.h"
@@ -56,6 +57,27 @@ main (void) {
     t(b64_decode,
         "dGhlIGtpbmtham91IGFuZCBtb25rZXkgZm91Z2h0IG92ZXIgdGhlIGJhbmFuYQ==",
         "the kinkajou and monkey fought over the banana");
+  }
+
+  // decode stops at non-base64 bytes regardless of the locale
+  {
+    const char *locales[] = { "en_US.ISO8859-1", "en_US.ISO-8859-1",
+                              "en_US.iso88591", "de_DE.ISO8859-1",
+                              "fr_FR.ISO8859-1", "en_IE.ISO8859-1", NULL };
+    int i;
+    for (i = 0; locales[i]; i++) {
+      if (setlocale(LC_CTYPE, locales[i])) { break; }
+    }
+    {
+      size_t n = 0;
+      unsigned char *r = b64_decode_ex("YWJj\xe9" "ZGVm", 9, &n);
+      assert(r != NULL);
+      assert(3 == n);
+      assert(0 == memcmp(r, "abc", 3));
+      free(r);
+      ok("b64_decode(non-ASCII byte) stops decoding");
+    }
+    setlocale(LC_CTYPE, "C");
   }
 
   ok_done();
