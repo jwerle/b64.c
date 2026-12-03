@@ -7,7 +7,6 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <ctype.h>
 #include "b64.h"
 
 #ifdef b64_USE_CUSTOM_MALLOC
@@ -40,7 +39,12 @@ b64_decode_ex (const char *src, size_t len, size_t *decsize) {
   while (len--) {
     // break if char is `=' or not base64 char
     if ('=' == src[j]) { break; }
-    if (!(isalnum(src[j]) || '+' == src[j] || '/' == src[j])) { break; }
+    // note: not `isalnum()', which is locale dependent and undefined for
+    // negative `char' values
+    if (!((src[j] >= 'A' && src[j] <= 'Z') ||
+          (src[j] >= 'a' && src[j] <= 'z') ||
+          (src[j] >= '0' && src[j] <= '9') ||
+          '+' == src[j] || '/' == src[j])) { break; }
 
     // read up to 4 bytes at a time into `tmp'
     tmp[i++] = src[j++];
